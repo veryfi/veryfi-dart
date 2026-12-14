@@ -18,7 +18,15 @@ class NetworkRequestManager {
   final String apiVersion;
   final baseUrl = 'api.veryfi.com';
   var httpClient = http.Client();
-  NetworkRequestManager(this.credentials, this.apiVersion);
+
+  /// Throws an [ArgumentError] if [credentials] use a client-scoped (`vrfk_`)
+  /// key with an [apiVersion] other than `v8`.
+  NetworkRequestManager(this.credentials, this.apiVersion) {
+    if (credentials.isClientScopedKey && apiVersion != 'v8') {
+      throw ArgumentError.value(apiVersion, 'apiVersion',
+          'Client-scoped (vrfk_) API keys only work with API v8');
+    }
+  }
 
   /// API request.
   ///

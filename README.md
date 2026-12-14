@@ -37,6 +37,8 @@ VeryfiDart client = VeryfiDart.withClientScopedKey(
 // VeryfiDart('yourClientId', 'yourClientSecret', null, 'vrfk_yourClientScopedKey');
 ```
 
+  Client-scoped keys only work with API v8 (the default): passing another `apiVersion` throws an `ArgumentError`.
+
 - **Standard (legacy) keys** are sent as `Authorization: apikey <username>:<key>` and need both your username and API key (as in the examples below).
 
 #### Process a document from file

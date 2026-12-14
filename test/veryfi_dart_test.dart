@@ -295,6 +295,33 @@ void main() {
       expect(client.getHeaders({})['Authorization'], 'apikey $username:$key');
     });
 
+    test('Test vrfk_ key with API v7 throws', () {
+      expect(
+          () => VeryfiDart(clientId, clientSecret, null, bearerKey,
+              apiVersion: 'v7'),
+          throwsArgumentError);
+      expect(
+          () => VeryfiDart.withClientScopedKey(
+              clientId, clientSecret, bearerKey,
+              apiVersion: 'v7'),
+          throwsArgumentError);
+    });
+
+    test('Test vrfk_ key with API v8 works', () {
+      final client =
+          VeryfiDart(clientId, clientSecret, null, bearerKey, apiVersion: 'v8');
+      expect(client.apiVersion, 'v8');
+      expect(client.getHeaders({})['Authorization'], 'Bearer $bearerKey');
+    });
+
+    test('Test legacy key with API v7 works', () {
+      final client = VeryfiDart(clientId, clientSecret, username, apiKey,
+          apiVersion: 'v7');
+      expect(client.apiVersion, 'v7');
+      expect(
+          client.getHeaders({})['Authorization'], 'apikey $username:$apiKey');
+    });
+
     test('Test legacy key without username throws', () {
       expect(() => VeryfiDart(clientId, clientSecret, null, apiKey),
           throwsArgumentError);

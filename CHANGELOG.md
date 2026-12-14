@@ -23,3 +23,4 @@
 ## 0.2.0
 
 - Support client-scoped API keys (`vrfk_...`): they are sent as `Authorization: Bearer <key>` and don't need a username. Pass `null` as the username or use `VeryfiDart.withClientScopedKey`. Legacy keys are still sent as `apikey <username>:<key>`.
+- Client-scoped keys only work with API v8: any other `apiVersion` throws an `ArgumentError`.
