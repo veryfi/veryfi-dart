@@ -38,6 +38,7 @@ VeryfiDart client = VeryfiDart.withClientScopedKey(
 ```
 
   Client-scoped keys only work with API v8 (the default): passing another `apiVersion` throws an `ArgumentError`.
+  A few routes don't accept them (client keys, TLS certificate and OCR counts settings, and the v7-only global tags); calling one through `request()` with a `vrfk_` key throws an `ArgumentError` before anything is sent.
 
 - **Standard (legacy) keys** are sent as `Authorization: apikey <username>:<key>` and need both your username and API key (as in the examples below).
 

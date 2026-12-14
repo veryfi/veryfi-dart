@@ -2,6 +2,7 @@
 import 'package:veryfi_dart/src/exception/veryfi_exception.dart';
 import 'package:veryfi_dart/src/constants/constants.dart';
 import 'package:veryfi_dart/src/model/veryfi_credentials.dart';
+import 'package:veryfi_dart/src/network/bearer_route_guard.dart';
 
 //Dart imports
 import 'dart:convert';
@@ -33,10 +34,21 @@ class NetworkRequestManager {
   /// Returns a [Map] with the response of the http request to the API
   /// using the [method] [path] [queryItems] and [body].
   /// to build and perform the request.
+  ///
+  /// Throws an [ArgumentError] without sending anything if the credentials
+  /// use a client-scoped (`vrfk_`) key and the route doesn't accept them.
   Future<Map<String, dynamic>> request(HTTPMethod method, String path,
       {Map<String, dynamic>? queryItems, Map<String, dynamic>? body}) async {
-    final headers = getHeaders(body ?? {});
     var encodedPath = "api/$apiVersion/partner/$path";
+    if (credentials.isClientScopedKey) {
+      final refused =
+          bearerRefusedRoute(method.name.toUpperCase(), '/$encodedPath');
+      if (refused != null) {
+        throw ArgumentError.value(path, 'path',
+            'Client-scoped (vrfk_) API keys can\'t call $refused');
+      }
+    }
+    final headers = getHeaders(body ?? {});
     final url = Uri.https(baseUrl, encodedPath, queryItems);
     switch (method) {
       case HTTPMethod.get:

@@ -3,6 +3,8 @@ import 'package:veryfi_dart/src/constants/constants.dart';
 import 'package:veryfi_dart/src/exception/veryfi_exception.dart';
 import 'package:veryfi_dart/src/model/add_line_item.dart';
 import 'package:veryfi_dart/src/model/update_line_item.dart';
+import 'package:veryfi_dart/src/network/bearer_route_guard.dart';
+import 'package:veryfi_dart/src/network/network_request_manager.dart';
 import 'package:veryfi_dart/veryfi_dart.dart';
 import 'veryfi_dart_test.mocks.dart';
 
@@ -329,6 +331,93 @@ void main() {
           () => VeryfiDart.withClientScopedKey(clientId, clientSecret, apiKey),
           throwsArgumentError);
     });
+  });
+
+  group("Bearer route guard -> ", () {
+    const bearerKey = 'vrfk_abc123';
+
+    MockClient okClient() {
+      final mockClient = MockClient();
+      final ok = http.Response('{"ok": true}', 200);
+      when(mockClient.get(any, headers: anyNamed('headers')))
+          .thenAnswer((_) async => ok);
+      when(mockClient.post(any,
+              headers: anyNamed('headers'), body: anyNamed('body')))
+          .thenAnswer((_) async => ok);
+      when(mockClient.put(any,
+              headers: anyNamed('headers'), body: anyNamed('body')))
+          .thenAnswer((_) async => ok);
+      when(mockClient.delete(any, headers: anyNamed('headers')))
+          .thenAnswer((_) async => ok);
+      return mockClient;
+    }
+
+    test('Test refused routes are matched by method and template', () {
+      expect(bearerRefusedRoute('GET', '/api/v8/partner/ocr-counts'),
+          'GET /api/v8/partner/ocr-counts');
+      expect(bearerRefusedRoute('DELETE', '/api/v8/partner/client-keys/42/'),
+          'DELETE /api/v8/partner/client-keys/{id}');
+      expect(bearerRefusedRoute('DELETE', '/api/v8/partner/tags/7'),
+          'DELETE /api/v8/partner/tags/{tag_id}');
+      expect(bearerRefusedRoute('GET', '/api/v8/partner/parse/mcp'),
+          'GET /api/v8/partner/parse/mcp');
+    });
+
+    test('Test routes that accept Bearer keys are not refused', () {
+      for (final route in [
+        'GET /api/v8/partner/documents',
+        'POST /api/v8/partner/documents',
+        'GET /api/v8/partner/documents/1',
+        'PUT /api/v8/partner/documents/1/line-items/2',
+        'DELETE /api/v8/partner/documents/1/line-items',
+        'GET /api/v8/partner/documents/1/tax-lines',
+        'POST /api/v8/partner/parse/mcp',
+        'GET /api/v8/partner/documents/schema',
+        'POST /api/v8/partner/documents/1/tags',
+        'GET /api/v1/partner/settings/api-keys',
+      ]) {
+        final parts = route.split(' ');
+        expect(bearerRefusedRoute(parts[0], parts[1]), isNull, reason: route);
+      }
+    });
+
+    test('Test vrfk_ key fails before sending to a refused route', () async {
+      final mockClient = okClient();
+      final client = VeryfiDart(clientId, clientSecret, null, bearerKey);
+      client.injectMockHttpClient(mockClient);
+
+      await expectLater(client.request(HTTPMethod.get, 'ocr-counts'),
+          throwsA(isA<ArgumentError>()));
+      await expectLater(client.request(HTTPMethod.delete, 'client-keys/42/'),
+          throwsA(isA<ArgumentError>()));
+      await expectLater(client.request(HTTPMethod.get, 'tags'),
+          throwsA(isA<ArgumentError>()));
+      verifyZeroInteractions(mockClient);
+    }, skip: !mockResponses);
+
+    test('Test vrfk_ key sends to routes that accept it', () async {
+      final mockClient = okClient();
+      final client = VeryfiDart(clientId, clientSecret, null, bearerKey);
+      client.injectMockHttpClient(mockClient);
+
+      await client.getDocuments();
+      await client.request(HTTPMethod.get, 'documents/1/tax-lines');
+      await client.request(HTTPMethod.post, 'parse/mcp', body: {});
+      await client.request(HTTPMethod.get, 'documents/schema');
+      verify(mockClient.get(any, headers: anyNamed('headers'))).called(3);
+      verify(mockClient.post(any,
+              headers: anyNamed('headers'), body: anyNamed('body')))
+          .called(1);
+    }, skip: !mockResponses);
+
+    test('Test legacy key still sends to routes refused for vrfk_', () async {
+      final mockClient = okClient();
+      final client = VeryfiDart(clientId, clientSecret, username, apiKey);
+      client.injectMockHttpClient(mockClient);
+
+      await client.request(HTTPMethod.get, 'ocr-counts');
+      verify(mockClient.get(any, headers: anyNamed('headers'))).called(1);
+    }, skip: !mockResponses);
   });
 
   group("Line items -> ", () {
