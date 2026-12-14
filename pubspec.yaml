@@ -1,6 +1,6 @@
 name: veryfi_dart
 description: OCR API for Real-Time Data Extraction. This package contains a set of functions that make it easy to consume and communicate with the Veryfi OCR API.
-version: 0.1.0
+version: 0.2.0
 homepage: https://www.veryfi.com
 
 environment:

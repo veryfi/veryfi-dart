@@ -255,6 +255,55 @@ void main() {
     }, skip: !mockResponses);
   });
 
+  group("Authorization -> ", () {
+    const bearerKey = 'vrfk_abc123';
+
+    test('Test legacy key sends apikey header', () {
+      final client = VeryfiDart(clientId, clientSecret, username, apiKey);
+      final headers = client.getHeaders({});
+      expect(headers['Authorization'], 'apikey $username:$apiKey');
+      expect(headers['Client-Id'], clientId);
+      expect(
+          headers['X-Veryfi-Request-Signature'], client.generateSignature({}));
+    });
+
+    test('Test vrfk_ key sends Bearer header without username', () {
+      final client = VeryfiDart(clientId, clientSecret, null, bearerKey);
+      final headers = client.getHeaders({});
+      expect(headers['Authorization'], 'Bearer $bearerKey');
+      expect(headers['Client-Id'], clientId);
+      expect(
+          headers['X-Veryfi-Request-Signature'], client.generateSignature({}));
+    });
+
+    test('Test vrfk_ key ignores a username', () {
+      final client = VeryfiDart(clientId, clientSecret, username, bearerKey);
+      expect(client.getHeaders({})['Authorization'], 'Bearer $bearerKey');
+    });
+
+    test('Test withClientScopedKey sends Bearer header', () {
+      final client =
+          VeryfiDart.withClientScopedKey(clientId, clientSecret, bearerKey);
+      final headers = client.getHeaders({});
+      expect(headers['Authorization'], 'Bearer $bearerKey');
+      expect(headers['Client-Id'], clientId);
+    });
+
+    test('Test vrfk_ not at the start is a legacy key', () {
+      const key = 'xvrfk_abc123';
+      final client = VeryfiDart(clientId, clientSecret, username, key);
+      expect(client.getHeaders({})['Authorization'], 'apikey $username:$key');
+    });
+
+    test('Test legacy key without username throws', () {
+      expect(() => VeryfiDart(clientId, clientSecret, null, apiKey),
+          throwsArgumentError);
+      expect(
+          () => VeryfiDart.withClientScopedKey(clientId, clientSecret, apiKey),
+          throwsArgumentError);
+    });
+  });
+
   group("Line items -> ", () {
     test('Test GET Document lineitems', () async {
       if (mockResponses) {

@@ -78,7 +78,7 @@ class NetworkRequestManager {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Client-Id': credentials.clientId,
-      'Authorization': 'apikey ${credentials.username}:${credentials.apiKey}',
+      'Authorization': credentials.authorizationHeader,
       'X-Veryfi-Request-Timestamp': timestamp.toString(),
       'X-Veryfi-Request-Signature': signature
     };

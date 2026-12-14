@@ -19,3 +19,7 @@
 - Added the `thinking` parameter (Thinking Mode: `light` or `deep`).
 - Decode API responses as UTF-8.
 - Allow Dart 3 (SDK constraint `<4.0.0`).
+
+## 0.2.0
+
+- Support client-scoped API keys (`vrfk_...`): they are sent as `Authorization: Bearer <key>` and don't need a username. Pass `null` as the username or use `VeryfiDart.withClientScopedKey`. Legacy keys are still sent as `apikey <username>:<key>`.
