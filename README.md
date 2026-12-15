@@ -25,6 +25,23 @@ Below is the sample Dart code using **veryfi** to OCR and extract data from a do
 import 'package:veryfi_dart/veryfi_dart.dart';
 ```
 
+#### API keys
+Veryfi supports two kinds of API keys. Both also need your Client ID and Client Secret (the `CLIENT-ID` header and the request signature are sent either way).
+
+- **Client-scoped keys (recommended)** start with `vrfk_` and are sent as `Authorization: Bearer <key>`. They are not tied to a user, so you don't need a username:
+
+```dart
+VeryfiDart client = VeryfiDart.withClientScopedKey(
+    'yourClientId', 'yourClientSecret', 'vrfk_yourClientScopedKey');
+// or, equivalently, pass null as the username:
+// VeryfiDart('yourClientId', 'yourClientSecret', null, 'vrfk_yourClientScopedKey');
+```
+
+  Client-scoped keys only work with API v8 (the default): passing another `apiVersion` throws an `ArgumentError`.
+  A few routes don't accept them (client keys, TLS certificate and OCR counts settings, and the v7-only global tags); calling one through `request()` with a `vrfk_` key throws an `ArgumentError` before anything is sent.
+
+- **Standard (legacy) keys** are sent as `Authorization: apikey <username>:<key>` and need both your username and API key (as in the examples below).
+
 #### Process a document from file
 ```dart
 Future<void> processDocument() async {

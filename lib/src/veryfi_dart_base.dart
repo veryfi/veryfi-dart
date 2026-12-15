@@ -9,11 +9,28 @@ class VeryfiDart extends NetworkRequestManager {
   ///
   /// Receives a [clientId], [clientSecret], [username], [apiKey]
   /// and [apiVersion] (by default v8) required to initialize the SDK.
+  ///
+  /// Client-scoped API keys (recommended) start with `vrfk_` and are sent as
+  /// `Authorization: Bearer <apiKey>`; pass `null` as [username] for them, or
+  /// use [VeryfiDart.withClientScopedKey]. Legacy API keys are sent as
+  /// `Authorization: apikey <username>:<apiKey>` and need a [username].
+  /// Client-scoped keys only work with API `v8`: any other [apiVersion]
+  /// throws an [ArgumentError].
   VeryfiDart(
-      String clientId, String clientSecret, String username, String apiKey,
+      String clientId, String clientSecret, String? username, String apiKey,
       {String apiVersion = 'v8'})
       : super(VeryfiCredentials(clientId, clientSecret, username, apiKey),
             apiVersion);
+
+  /// Init Veryfi SDK with a client-scoped API key (starts with `vrfk_`).
+  ///
+  /// Receives a [clientId], [clientSecret], [apiKey] and [apiVersion]
+  /// (by default v8). No username is needed. Throws an [ArgumentError] if
+  /// [apiVersion] isn't `v8`.
+  VeryfiDart.withClientScopedKey(
+      String clientId, String clientSecret, String apiKey,
+      {String apiVersion = 'v8'})
+      : this(clientId, clientSecret, null, apiKey, apiVersion: apiVersion);
 
   /// Get all documents.
   ///
